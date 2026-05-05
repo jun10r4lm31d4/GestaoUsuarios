@@ -1,0 +1,318 @@
+{
+    "info": {
+        "name": "API Gestão de Usuários",
+        "description": "Coleção de testes para a API de Gestão de Usuários (Projeto Final)",
+        "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+    },
+    "variable": [
+        {
+            "key": "base_url",
+            "value": "http://localhost:5000",
+            "type": "string"
+        },
+        {
+            "key": "usuario_id",
+            "value": "",
+            "type": "string"
+        }
+    ],
+    "item": [
+        {
+            "name": "Usuários",
+            "item": [
+                {
+                    "name": "01 - Cadastrar usuário",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "exec": [
+                                    "pm.test('Status 201 Created', () => pm.response.to.have.status(201));",
+                                    "pm.test('Resposta no envelope correto', () => {",
+                                    "    const body = pm.response.json();",
+                                    "    pm.expect(body).to.have.property('dados_resposta');",
+                                    "    pm.expect(body).to.have.property('timestamp_resposta');",
+                                    "    pm.expect(body).to.have.property('tempo_da_resposta');",
+                                    "});",
+                                    "pm.test('ID gerado automaticamente', () => {",
+                                    "    const usuario = pm.response.json().dados_resposta;",
+                                    "    pm.expect(usuario.id).to.be.a('string');",
+                                    "    pm.collectionVariables.set('usuario_id', usuario.id);",
+                                    "});",
+                                    "pm.test('senha_hash não exposta', () => {",
+                                    "    const usuario = pm.response.json().dados_resposta;",
+                                    "    pm.expect(usuario).to.not.have.property('senha_hash');",
+                                    "});"
+                                ],
+                                "type": "text/javascript"
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            { "key": "Content-Type", "value": "application/json" }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"nome\": \"João Silva\",\n    \"email\": \"joao.silva@empresa.com\",\n    \"senha\": \"Senha@123\",\n    \"cargo\": \"Desenvolvedor\"\n}"
+                        },
+                        "url": "{{base_url}}/api/v1/usuarios"
+                    }
+                },
+                {
+                    "name": "02 - Cadastrar usuário (sem cargo)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            { "key": "Content-Type", "value": "application/json" }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"nome\": \"Maria Souza\",\n    \"email\": \"maria.souza@empresa.com\",\n    \"senha\": \"Abc@12345\"\n}"
+                        },
+                        "url": "{{base_url}}/api/v1/usuarios"
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "exec": [
+                                    "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                                    "pm.test('cargo ausente na resposta (nulo ignorado)', () => {",
+                                    "    const u = pm.response.json().dados_resposta;",
+                                    "    pm.expect(u).to.not.have.property('cargo');",
+                                    "});"
+                                ],
+                                "type": "text/javascript"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "03 - Cadastrar usuário duplicado (deve falhar 409)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            { "key": "Content-Type", "value": "application/json" }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"nome\": \"João Duplicado\",\n    \"email\": \"joao.silva@empresa.com\",\n    \"senha\": \"Senha@123\"\n}"
+                        },
+                        "url": "{{base_url}}/api/v1/usuarios"
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "exec": [
+                                    "pm.test('Status 409 Conflict', () => pm.response.to.have.status(409));"
+                                ],
+                                "type": "text/javascript"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "04 - Cadastrar com dados inválidos (deve falhar 400)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            { "key": "Content-Type", "value": "application/json" }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"nome\": \"\",\n    \"email\": \"email-invalido\",\n    \"senha\": \"123\"\n}"
+                        },
+                        "url": "{{base_url}}/api/v1/usuarios"
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "exec": [
+                                    "pm.test('Status 400', () => pm.response.to.have.status(400));",
+                                    "pm.test('Retorna detalhes dos erros', () => {",
+                                    "    const body = pm.response.json();",
+                                    "    pm.expect(body).to.have.property('detalhes');",
+                                    "});"
+                                ],
+                                "type": "text/javascript"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "05 - Listar todos os usuários",
+                    "request": {
+                        "method": "GET",
+                        "url": "{{base_url}}/api/v1/usuarios"
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "exec": [
+                                    "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                                    "pm.test('dados_resposta é array', () => {",
+                                    "    pm.expect(pm.response.json().dados_resposta).to.be.an('array');",
+                                    "});"
+                                ],
+                                "type": "text/javascript"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "06 - Buscar usuário por ID",
+                    "request": {
+                        "method": "GET",
+                        "url": "{{base_url}}/api/v1/usuarios/{{usuario_id}}"
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "exec": [
+                                    "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                                    "pm.test('ID correto retornado', () => {",
+                                    "    const u = pm.response.json().dados_resposta;",
+                                    "    pm.expect(u.id).to.eql(pm.collectionVariables.get('usuario_id'));",
+                                    "});"
+                                ],
+                                "type": "text/javascript"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "07 - Buscar usuário inexistente (404)",
+                    "request": {
+                        "method": "GET",
+                        "url": "{{base_url}}/api/v1/usuarios/00000000-0000-0000-0000-000000000000"
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "exec": [
+                                    "pm.test('Status 404', () => pm.response.to.have.status(404));"
+                                ],
+                                "type": "text/javascript"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "08 - Atualizar usuário",
+                    "request": {
+                        "method": "PUT",
+                        "header": [
+                            { "key": "Content-Type", "value": "application/json" }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"nome\": \"João da Silva Atualizado\",\n    \"cargo\": \"Desenvolvedor Sênior\"\n}"
+                        },
+                        "url": "{{base_url}}/api/v1/usuarios/{{usuario_id}}"
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "exec": [
+                                    "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                                    "pm.test('Nome atualizado', () => {",
+                                    "    const u = pm.response.json().dados_resposta;",
+                                    "    pm.expect(u.nome).to.eql('João da Silva Atualizado');",
+                                    "    pm.expect(u).to.have.property('atualizado_em');",
+                                    "});"
+                                ],
+                                "type": "text/javascript"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "09 - Desativar usuário",
+                    "request": {
+                        "method": "DELETE",
+                        "url": "{{base_url}}/api/v1/usuarios/{{usuario_id}}"
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "exec": [
+                                    "pm.test('Status 204 No Content', () => pm.response.to.have.status(204));"
+                                ],
+                                "type": "text/javascript"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "10 - Verificar usuário desativado (ativo=false)",
+                    "request": {
+                        "method": "GET",
+                        "url": "{{base_url}}/api/v1/usuarios/{{usuario_id}}"
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "exec": [
+                                    "pm.test('Status 200 (registro ainda existe)', () => pm.response.to.have.status(200));",
+                                    "pm.test('ativo = false (soft delete)', () => {",
+                                    "    const u = pm.response.json().dados_resposta;",
+                                    "    pm.expect(u.ativo).to.be.false;",
+                                    "});"
+                                ],
+                                "type": "text/javascript"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "11 - Desativar usuário já desativado (409)",
+                    "request": {
+                        "method": "DELETE",
+                        "url": "{{base_url}}/api/v1/usuarios/{{usuario_id}}"
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "exec": [
+                                    "pm.test('Status 409 Conflict', () => pm.response.to.have.status(409));"
+                                ],
+                                "type": "text/javascript"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "12 - Header X-Response-Time-Ms presente",
+                    "request": {
+                        "method": "GET",
+                        "url": "{{base_url}}/api/v1/usuarios"
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "exec": [
+                                    "pm.test('Header X-Response-Time-Ms presente (middleware)', () => {",
+                                    "    pm.expect(pm.response.headers.get('X-Response-Time-Ms')).to.exist;",
+                                    "});"
+                                ],
+                                "type": "text/javascript"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}
